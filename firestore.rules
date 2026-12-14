@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function member() { return request.auth != null && request.auth.uid in ['ABI_UID', 'HARI_UID']; }
+    function mine(data) { return data.owner == request.auth.uid; }
+    match /users/{uid} {
+      allow read: if member();
+      allow write: if member() && request.auth.uid == uid;
+    }
+    match /topics/{id} {
+      allow read: if member();
+      allow create: if member() && mine(request.resource.data);
+      allow update: if member() && mine(resource.data) && mine(request.resource.data);
+      allow delete: if member() && mine(resource.data);
+    }
+    // No delete, so streak history is preserved
+    match /activities/{id} {
+      allow read: if member();
+      allow create: if member() && mine(request.resource.data);
+    }
+  }
+}
